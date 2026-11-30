@@ -9,7 +9,6 @@ import CourseCatalog from './pages/user/CourseCatalog';
 import UserLandingPage from './pages/user/UserLandingPage';
 import UserLoginPage from './pages/user/UserLoginPage';
 import UserRegisterPage from './pages/user/UserRegisterPage';
-import OrderPayment from './pages/user/OrderPayment';
 import UserCheckout from './pages/user/UserCheckout';
 import UserProfile from './pages/user/UserProfile';
 import SocialCallback from './pages/user/SocialCallback';
@@ -19,6 +18,7 @@ import ShoppingCart from './pages/user/ShoppingCart';
 import AboutPage from './pages/user/AboutPage';
 import ContactPage from './pages/user/ContactPage';
 import UserForgotPassword from './pages/user/UserForgotPassword';
+import UserChatbox from './components/user/UserChatbox';
 
 export default function StorefrontApp() {
   return <BrowserRouter>
@@ -38,13 +38,13 @@ export default function StorefrontApp() {
           <Route path="/cart" element={<ShoppingCart />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/contact" element={<ContactPage />} />
-          <Route path="/payment/:orderId" element={<UserRoute><OrderPayment /></UserRoute>} />
           <Route path="/checkout/:courseId" element={<UserRoute><UserCheckout /></UserRoute>} />
           <Route path="/user/profile" element={<UserRoute><UserProfile /></UserRoute>} />
           <Route path="/user" element={<Navigate to="/user/profile" replace />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <UserChatbox />
     </StoreDataProvider></AccountDataProvider>
   </BrowserRouter>;
 }
