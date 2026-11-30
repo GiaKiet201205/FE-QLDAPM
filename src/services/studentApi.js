@@ -18,6 +18,7 @@ export const studentApi = {
       method: "PATCH",
       body: JSON.stringify({ status }),
     }),
+  linkAccount: (studentId, username) => apiRequest(`/students/${encodeURIComponent(studentId)}/account`, {method:'PATCH',body:JSON.stringify({username})}),
   remove: (studentId) =>
     apiRequest(`/students/${studentId}`, { method: "DELETE" }),
 };

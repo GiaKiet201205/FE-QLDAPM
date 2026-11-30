@@ -305,9 +305,16 @@ export default function Classes({ role }) {
     setMessage("");
   }
 
-  async function addStudents(ids) {
+  async function addStudents(
+    ids,
+    acknowledgedWarnings = [],
+  ) {
     if (!selected || !canModifySelectedRoster) return false;
-    const result = await assignStudentsToClass(ids, selected.id);
+    const result = await assignStudentsToClass(
+      ids,
+      selected.id,
+      acknowledgedWarnings,
+    );
     if (!result?.ok) throw new Error(result?.reason || "Không thể thêm học sinh vào lớp.");
     setAddingStudents(false);
     setMessage(`Đã thêm ${result.added} học sinh vào lớp ${selected.classCode}.`);

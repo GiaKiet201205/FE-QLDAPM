@@ -1,3 +1,12 @@
+export function canonicalCourseId(courseId) {
+  const aliases = {
+    "toeic-650": "course-toeic",
+    "ielts-starter": "course-ielts",
+  };
+
+  return aliases[courseId] ?? courseId;
+}
+
 export const assignableClassStatuses = ["DRAFT", "READY", "RUNNING"];
 
 export const courseTargetDefinitions = {
@@ -80,7 +89,7 @@ export function getTargetValue(studentTargets, studentId, courseId, targetType) 
   return studentTargets.find(
     (target) =>
       target.studentId === studentId &&
-      target.courseId === courseId &&
+      canonicalCourseId(target.courseId) === canonicalCourseId(courseId) &&
       target.targetType === targetType,
   )?.targetValue;
 }
@@ -237,7 +246,7 @@ export function evaluateStudentClassTarget({
   const studentCourseTargets = studentTargets.filter(
     (target) =>
       target.studentId === student.id &&
-      target.courseId === classItem.courseId,
+      canonicalCourseId(target.courseId) === canonicalCourseId(classItem.courseId),
   );
 
   if (!studentCourseTargets.length) {
