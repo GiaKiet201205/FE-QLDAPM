@@ -4,13 +4,27 @@ import { toast } from 'react-toastify';
 import { useAccountData } from '../../features/accounts/hooks/useAccountData';
 import { useStore } from '../../features/storefront/useStore';
 import { coursePrice } from '../../data/userCourses';
-import { paymentApi } from '../../services/paymentApi';
+import { storeApi } from '../../services/storeApi';
+import { paymentApi, openPayment } from '../../services/paymentApi';
 import SocialConnections from '../../components/user/SocialConnections';
 import UserProfileOverview from '../../components/user/UserProfileOverview';
 import StoreStatus from '../../components/user/StoreStatus';
 
 export default function UserProfile(){
  const {authUser}=useAccountData();const {orders,enrollments,privateLoading,privateError,refresh}=useStore();
+ const [processing,setProcessing]=useState(null);
+ const [providers,setProviders]=useState({});
+ useEffect(()=>{let active=true;paymentApi.providers().then(data=>{if(active)setProviders(data);}).catch(e=>toast.error(e.message));return()=>{active=false;};},[]);
+ async function act(order,provider){
+  if(processing)return;
+  if(!provider&&!window.confirm('Hủy đơn đăng ký này?'))return;
+  setProcessing(order.id);
+  try{
+   if(provider){const status=await openPayment(order.id,provider);if(status.paymentStatus==='PAID')toast.success('Đã ghi nhận thanh toán.');}
+   else {await storeApi.cancel(order.id);toast.success('Đã hủy đơn đăng ký.');}
+   refresh();
+  }catch(e){toast.error(e.message);}finally{setProcessing(null);}
+ }
  const [params,setParams]=useSearchParams();const returnedOrder=params.get('payment');
  const returnedStoredOrder=orders.find(order=>order.id===returnedOrder);
  const storedPaid=returnedStoredOrder?.paymentStatus==='PAID';
@@ -47,6 +61,7 @@ export default function UserProfile(){
     return;
    }
    if(status.paymentStatus==='PAID'&&status.orderStatus==='CANCELLED')toast.warning('Đơn đã hủy nhưng thanh toán đã được ghi nhận. Vui lòng liên hệ trung tâm.');
+   else if(status.paymentStatus==='PAID'&&status.orderStatus!=='CONFIRMED')toast.info('Đã nhận tiền, đang chờ xác nhận ghi danh.');
    else if(status.paymentStatus==='PAID')toast.success('Thanh toán thành công!');
    else if(status.orderStatus==='CANCELLED')toast.info('Đơn đăng ký đã hủy.');
    else if(status.attempt?.status==='FAILED')toast.error('Thanh toán chưa thành công.');
@@ -58,7 +73,7 @@ export default function UserProfile(){
   return()=>{live=false;clearTimeout(timer);};
  },[returnedOrder,refresh,setParams,storedPaid,storedOrderStatus]);
  return <div className="gk-profile mx-auto max-w-5xl space-y-5 px-5 py-8 lg:py-10"><h1 className="text-2xl font-semibold">Tài khoản của tôi</h1>
- <UserProfileOverview key={`profile-${authUser.username}`} account={authUser} courseCount={orders.filter(o=>o.status!=='CANCELLED').reduce((n,o)=>n+o.items.length,0)}/><SocialConnections key={`social-${authUser.username}`}/>
+ <UserProfileOverview key={`profile-${authUser.username}`} account={authUser} courseCount={enrollments.filter(e=>e.status==='ACTIVE'&&['READY','RUNNING'].includes(e.classStatus)).length}/><SocialConnections key={`social-${authUser.username}`}/>
  <section className="gk-social-connections"><h2>Lớp học của tôi</h2>{privateLoading||privateError?<StoreStatus loading={privateLoading} error={privateError} retry={refresh}/>:!enrollments.length?<p>Chưa có lớp được xác nhận ghi danh.</p>:enrollments.map(e=><article key={e.id} className="gk-info-box gk-mint"><h3>{e.title}</h3><p>Mã lớp: {e.classCode}</p><p>Trạng thái học viên: {e.status==='ACTIVE'?'Đang ghi danh':'Ngừng ghi danh'} · Lớp: {{DRAFT:'Đang chuẩn bị',READY:'Sắp khai giảng',RUNNING:'Đang học',COMPLETED:'Đã hoàn thành',CLOSED:'Đã đóng'}[e.classStatus]||e.classStatus}</p><p>Ngày ghi danh: {new Date(e.joinedAt).toLocaleDateString('vi-VN')}</p></article>)}</section>
- <section className="gk-social-connections"><h2>Đăng ký và khóa học của tôi</h2>{error&&<p role="alert" className="gk-danger">{error}</p>}{privateLoading||privateError?<StoreStatus loading={privateLoading} error={privateError} retry={refresh}/>:!orders.length?<p>Bạn chưa có đơn đăng ký. <Link to="/courses">Khám phá khóa học</Link></p>:orders.map(order=><article key={order.id} className="gk-info-box gk-warm"><div className="gk-results-title"><time dateTime={order.createdAt}>{new Date(order.createdAt).toLocaleString('vi-VN')}</time><span className="gk-badge">{{PENDING:'Chờ xác nhận',CONFIRMED:'Đã xác nhận ghi danh',CANCELLED:'Đã hủy'}[order.status]}</span></div>{order.items.map(item=><div className="gk-results-title" key={item.id}><div><h3>{item.title}</h3><p>Mã lớp: {item.classCode}</p></div><strong>{coursePrice(item.amount)}</strong></div>)}<p>Tổng học phí đăng ký: <strong>{coursePrice(order.amount)}</strong></p><p className={order.status==='CANCELLED'&&order.paymentStatus!=='PAID'?'gk-payment-status is-cancelled':'gk-payment-status'}>Thanh toán: {order.paymentStatus==='PAID'?'Đã thanh toán':order.status==='CANCELLED'?'Đã hủy':({PENDING:'Chờ thanh toán',UNPAID:'Chưa thanh toán'}[order.paymentStatus]||'Chưa thanh toán')}</p>{order.fulfillmentError&&<p className="gk-auth-notice">{order.fulfillmentError}</p>}</article>)}</section></div>;
+ <section className="gk-social-connections"><h2>Đăng ký và khóa học của tôi</h2>{error&&<p role="alert" className="gk-danger">{error}</p>}{privateLoading||privateError?<StoreStatus loading={privateLoading} error={privateError} retry={refresh}/>:!orders.length?<p>Bạn chưa có đơn đăng ký. <Link to="/courses">Khám phá khóa học</Link></p>:orders.map(order=><article key={order.id} className="gk-info-box gk-warm"><div className="gk-results-title"><time dateTime={order.createdAt}>{new Date(order.createdAt).toLocaleString('vi-VN')}</time><span className="gk-badge">{{PENDING:'Chờ xác nhận',CONFIRMED:'Đã xác nhận ghi danh',CANCELLED:'Đã hủy'}[order.status]}</span></div>{order.items.map(item=><div className="gk-results-title" key={item.id}><div><h3>{item.title}</h3><p>Mã lớp: {item.classCode}</p></div><strong>{coursePrice(item.amount)}</strong></div>)}<p>Tổng học phí đăng ký: <strong>{coursePrice(order.amount)}</strong></p><p className={order.status==='CANCELLED'&&order.paymentStatus!=='PAID'?'gk-payment-status is-cancelled':'gk-payment-status'}>Thanh toán: {order.paymentStatus==='PAID'?'Đã thanh toán':order.status==='CANCELLED'?'Đã hủy':({PENDING:'Chờ thanh toán',UNPAID:'Chưa thanh toán'}[order.paymentStatus]||'Chưa thanh toán')}</p>{order.fulfillmentError&&<p className="gk-auth-notice">{order.fulfillmentError}</p>}{order.reviewRequired&&<p>Trung tâm cần duyệt hồ sơ bảo lưu trước khi thanh toán.</p>}{order.paymentDueDate&&order.paymentStatus!=='PAID'&&<p>Hạn đóng học phí: {order.paymentDueDate}</p>}{order.status!=='CANCELLED'&&order.paymentStatus!=='PAID'&&<div className="flex flex-wrap gap-2">{!order.reviewRequired&&Object.entries(providers).filter(([,v])=>v.enabled).map(([provider])=><button key={provider} className="gk-button" disabled={processing!==null} onClick={()=>act(order,provider)}>Thanh toán {provider}</button>)}{order.status==='PENDING'&&<button className="gk-button" disabled={processing!==null} onClick={()=>act(order,null)}>Hủy đăng ký</button>}</div>}</article>)}</section></div>;
 }

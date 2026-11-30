@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { studentApi } from "../services/studentApi";
 import StudentsView from "../features/students/StudentsView";
 import StudentFormModal from "../features/students/StudentFormModal";
 import ConfirmActionModal from "../components/ui/ConfirmActionModal";
@@ -13,6 +14,7 @@ export default function Students({ role }) {
 
   const {
     students,
+    refreshData,
     classes,
     classStudents,
     studentTargets,
@@ -99,9 +101,9 @@ export default function Students({ role }) {
     ? classStudents
         .filter(
           (relation) =>
-            relation.studentId === selected.id && relation.status === "ACTIVE",
+            relation.studentId === selected.id,
         )
-        .map((relation) => classes.find((item) => item.id === relation.classId))
+        .map((relation) => { const item=classes.find((item) => item.id === relation.classId); return item ? {...item,membershipStatus:relation.status,inactiveReason:relation.inactiveReason,inactivatedAt:relation.inactivatedAt} : null; })
         .filter(Boolean)
     : [];
 
@@ -331,6 +333,7 @@ export default function Students({ role }) {
           canManage && selected ? handleStatusChange : undefined
         }
         studentTargets={studentTargets}
+        onLinkAccount={canManage && selected ? async () => { const username=window.prompt('Nhập username USER đã xác minh đúng chủ hồ sơ'); if(!username?.trim())return; if(!window.confirm('Xác nhận đã kiểm tra danh tính và quyền sở hữu tài khoản?'))return; try{await studentApi.linkAccount(selected.id,username.trim());await refreshData();setMessage('Đã liên kết tài khoản USER.');}catch(e){setMessage(e.message);} } : undefined}
         onDelete={canManage && selected ? handleDelete : undefined}
       />
 
