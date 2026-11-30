@@ -262,12 +262,10 @@ export default function ClassFormModal({
         <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
           <div className="mb-2">
             <strong className="block text-[13px] font-medium text-slate-800">
-              Required {definition?.courseLabel ?? "course"} target
+              Mục tiêu đầu ra của lớp {definition?.courseLabel ?? ""}
             </strong>
             <span className="text-xs leading-5 text-slate-500">
-              A student must have a target for this same course and meet every
-              required threshold before being added to the class.
-              {definition?.scaleNote ? ` ${definition.scaleNote}.` : ""}
+              Đây là mục tiêu học tập của lớp, không phải mức điểm đầu vào bắt buộc đối với học viên.
             </span>
           </div>
 

@@ -12,18 +12,18 @@ export const assignableClassStatuses = ["DRAFT", "READY", "RUNNING"];
 export const courseTargetDefinitions = {
   "course-toeic": {
     courseLabel: "TOEIC",
-    scaleNote: "ETS L&R total; S&W is a derived combined target from two 0–200 section scores",
+    scaleNote: "TOEIC Nghe & Đọc và Nói & Viết",
     targets: [
       {
         type: "LR_TOTAL",
-        label: "Listening & Reading total",
+        label: "Nghe & Đọc",
         min: 10,
         max: 990,
         step: 5,
       },
       {
         type: "SW_TOTAL",
-        label: "Speaking & Writing combined",
+        label: "Nói & Viết",
         min: 0,
         max: 400,
         step: 10,
@@ -32,11 +32,11 @@ export const courseTargetDefinitions = {
   },
   "course-ielts": {
     courseLabel: "IELTS",
-    scaleNote: "Overall band score",
+    scaleNote: "Điểm Overall IELTS",
     targets: [
       {
         type: "OVERALL_BAND",
-        label: "Overall band",
+        label: "Điểm Overall",
         min: 0,
         max: 9,
         step: 0.5,
@@ -49,7 +49,7 @@ export const courseTargetDefinitions = {
     targets: [
       {
         type: "TOTAL",
-        label: "Total score",
+        label: "Tổng điểm",
         min: 400,
         max: 1600,
         step: 10,

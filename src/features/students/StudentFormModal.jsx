@@ -116,11 +116,10 @@ export default function StudentFormModal({
         <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
           <div className="mb-3">
             <strong className="block text-[13px] font-medium text-slate-800">
-              Course targets
+              Mục tiêu học tập cá nhân
             </strong>
             <span className="text-xs leading-5 text-slate-500">
-              Targets are stored by course. A target from one course cannot be
-              used to qualify the student for another course.
+              Mục tiêu cá nhân được lưu theo từng chương trình và không quyết định học viên có được đăng ký lớp hay không.
             </span>
           </div>
 
