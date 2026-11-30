@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { currentClassesForCourse, classRegistrationState, sameCourseProgram } from './courseClassState.js';
+import { currentClassesForCourse, classRegistrationState, courseRegistrationState, sameCourseProgram } from './courseClassState.js';
 
 test('TOEIC management and storefront course IDs belong to one program', () => {
   assert.equal(sameCourseProgram('course-toeic', 'toeic-650'), true);
@@ -24,4 +24,12 @@ test('a class already enrolled or ordered cannot be selected again', () => {
   assert.equal(classRegistrationState('pending', enrolled, orders), 'ordered');
   assert.equal(classRegistrationState('cancelled', enrolled, orders), null);
   assert.equal(classRegistrationState('another', enrolled, orders), null);
+});
+
+test('catalog recognizes equivalent program IDs and distinguishes pending from enrolled', () => {
+  const enrolled = [{courseId:'course-toeic',status:'ACTIVE'}];
+  assert.equal(courseRegistrationState('toeic-650', enrolled, []), 'enrolled');
+  const orders = [{status:'PENDING',items:[{courseId:'toeic-650'}]}];
+  assert.equal(courseRegistrationState('course-toeic', [], orders), 'pending');
+  assert.equal(courseRegistrationState('course-ielts', enrolled, orders), null);
 });

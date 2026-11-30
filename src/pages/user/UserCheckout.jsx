@@ -83,6 +83,7 @@ export default function UserCheckout(){
     items: rows,
     profile: contact,
     acknowledgedWarnings: warningAcknowledgements(currentWarnings),
+    deferredPayment: deferred,
   });
   setCreatedOrder(order);
   if(deferred||order.reviewRequired){refresh();toast.info('Đã gửi đăng ký. Trung tâm sẽ xác nhận trước khi ghi danh.');navigate('/user/profile',{replace:true});return;}
@@ -115,7 +116,7 @@ export default function UserCheckout(){
  )}
  <label className="gk-consent"><input type="checkbox" checked={deferred} onChange={e=>setDeferred(e.target.checked)} disabled={pending}/>Đăng ký và thanh toán sau khi trung tâm xác nhận</label>
  {!deferred&&<PaymentMethods providers={providers} value={provider} onChange={setSelectedProvider} disabled={pending}/>}{!deferred&&providers&&!Object.values(providers).some(p=>p.enabled)&&<p className="gk-auth-notice">Trung tâm chưa kích hoạt thanh toán sandbox. Vui lòng liên hệ GK để được hỗ trợ.</p>}</div>
- <aside className="gk-registration gk-warm"><h2>Thông tin đăng ký</h2><p>Tài khoản: {authUser.username}</p><p>{rows.length} khóa học</p><strong className="gk-price">{coursePrice(total)}</strong><p className="gk-muted">Chọn VNPAY hoặc ZaloPay để tiếp tục. Kết quả thanh toán sẽ được cập nhật sau khi nhà cung cấp xác nhận.</p>{failure&&<p role="alert" className="gk-danger">{failure}{createdOrder&&<> <Link to="/user/profile">Xem đơn đăng ký trong profile</Link></>}</p>}{!valid&&!createdOrder&&<p role="alert" className="gk-danger">Vui lòng chọn lại lớp còn chỗ và có học phí.</p>}<label className="gk-consent"><input type="checkbox" required disabled={pending}/>Tôi đã kiểm tra thông tin và đồng ý gửi đăng ký tới GK.</label><button className="gk-button gk-primary gk-button-wide" disabled={
+ <aside className="gk-registration gk-warm"><h2>Thông tin đăng ký</h2><p>Tài khoản: {authUser.username}</p><p>{rows.length} khóa học</p><strong className="gk-price">{coursePrice(total)}</strong><p className="gk-muted">{deferred ? 'Đơn sẽ được trung tâm xem xét trước khi ghi danh. Trong thời gian chờ, hệ thống chưa giữ chỗ và chưa yêu cầu thanh toán.' : 'Chọn VNPAY hoặc ZaloPay để tiếp tục. Kết quả thanh toán được cập nhật sau khi nhà cung cấp xác nhận.'}</p>{failure&&<p role="alert" className="gk-danger">{failure}{createdOrder&&<> <Link to="/user/profile">Xem đơn đăng ký trong profile</Link></>}</p>}{!valid&&!createdOrder&&<p role="alert" className="gk-danger">Vui lòng chọn lại lớp còn chỗ và có học phí.</p>}<label className="gk-consent"><input type="checkbox" required disabled={pending}/>Tôi đã kiểm tra thông tin và đồng ý gửi đăng ký tới GK.</label><button className="gk-button gk-primary gk-button-wide" disabled={
   pending ||
   loggingOut ||
   (!valid && !createdOrder) ||

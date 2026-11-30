@@ -24,3 +24,10 @@ export function classRegistrationState(classId, enrollments = [], orders = []) {
   }
   return null;
 }
+
+export function courseRegistrationState(courseId, enrollments = [], orders = []) {
+  if (enrollments.some(e => e.status === 'ACTIVE' && sameCourseProgram(e.courseId, courseId))) return 'enrolled';
+  if (orders.some(order => order.status === 'PENDING' &&
+    (order.items ?? []).some(item => sameCourseProgram(item.courseId, courseId)))) return 'pending';
+  return null;
+}
