@@ -405,3 +405,11 @@ border: none;
 .gk-catalog-pagination .gk-button { min-height: 42px; padding: 10px 14px; font-size: 14px; }
 .gk-catalog-pagination .gk-page-number { min-width: 42px; }
 .gk-profile .gk-payment-status{font-weight:600;color:#07857f}.gk-profile .gk-payment-status.is-cancelled{color:#607583}
+
+/* Personal enrollment context is informational; only the public openings are selectable. */
+.gk-current-classes{margin-bottom:28px}
+.gk-current-classes>.gk-muted{font-size:12px}
+.gk-current-class-option{background:#edf8f4;border-color:#b9dfd3}
+.gk-current-class-option .gk-results-title h3{font-size:16px;margin:0}
+.gk-current-class-targets{font-weight:600;color:#17695e!important}
+.gk-class-option button:disabled{opacity:.65;cursor:not-allowed}
