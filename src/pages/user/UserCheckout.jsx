@@ -11,10 +11,7 @@ import { useStore } from '../../features/storefront/useStore';
 import { storeApi } from '../../services/storeApi';
 import StoreStatus from '../../components/user/StoreStatus';
 import ProgramWarningDetails from '../../components/user/ProgramWarningDetails';
-import { warningAcknowledgements } from '../../features/user/programWarnings';
-import {
-  targetTypeLabels,
-} from "../../features/academic/targetEligibility";
+import { warningAcknowledgements, warningTargets } from '../../features/user/programWarnings';
 
 export default function UserCheckout(){
  const {courseId}=useParams();const [params]=useSearchParams();const navigate=useNavigate();
@@ -97,7 +94,7 @@ export default function UserCheckout(){
  if(loading||error||privateLoading||privateError)return <StoreStatus loading={loading||privateLoading} error={error||privateError} retry={refresh}/>;
  return <><section className="gk-page-hero gk-warm"><div className="gk-container"><p className="gk-breadcrumb"><Link to="/cart">Giỏ hàng</Link> / Đăng ký</p><h1>Xác nhận hành trình học tập</h1><p className="gk-muted">Kiểm tra lớp học và thông tin liên hệ trước khi gửi đăng ký.</p></div></section><section className="gk-section"><form className="gk-container gk-cart-grid" onSubmit={complete}><div>
 <section className="gk-contact-form"><h2>Thông tin người đăng ký</h2><p className="gk-muted">Bạn có thể chỉnh sửa trực tiếp. Thông tin sẽ được cập nhật vào profile khi bấm Tiếp tục thanh toán.</p>{[['fullName','Họ và tên','text'],['phone','Số điện thoại','tel'],['email','Email liên hệ','email']].map(([name,label,type])=><label key={name}>{label}<input required name={name} type={type} maxLength={name==='phone'?15:100} pattern={name==='phone'?'[+]?[0-9]{9,15}':undefined} value={profile[name]} onChange={e=>setProfile(p=>({...p,[name]:e.target.value}))} disabled={pending}/></label>)}</section>
-{rows.map(row=>{const course=findUserCourse(row.courseId),cl=classes.find(c=>c.id===row.classId&&c.courseId===row.courseId);return <article className="gk-cart-item" key={row.courseId}>{course&&<img src={courseImage(course)} alt={course.title}/>}<div className="gk-cart-item-content"><h2>{course?.title||'Khóa học không còn hiển thị'}</h2><p>{cl?<>Lớp: {cl.code}<br/>{displayDate(cl.date)} · {cl.time}<br/>{cl.location}<br/>{Object.entries(cl.requiredTargets||{}).map(([type,value])=>`${targetTypeLabels[type] ?? type}: ${value}`).join(' · ')}</>:'Lớp không còn mở đăng ký. Vui lòng chọn lại.'}</p><strong className="gk-price">{coursePrice(course?.price)}</strong><Link className="gk-button" to={`/courses/${row.courseId}#classes`}>Chọn lại lớp</Link></div></article>;})}
+{rows.map(row=>{const course=findUserCourse(row.courseId),cl=classes.find(c=>c.id===row.classId&&c.courseId===row.courseId);return <article className="gk-cart-item" key={row.courseId}>{course&&<img src={courseImage(course)} alt={course.title}/>}<div className="gk-cart-item-content"><h2>{course?.title||'Khóa học không còn hiển thị'}</h2><p>{cl?<>Lớp: {cl.code}<br/>{displayDate(cl.date)} · {cl.time}<br/>{cl.location}<br/>{warningTargets(cl.requiredTargets||{}).map(t=>`${t.label}: ${t.value}`).join(' · ')}</>:'Lớp không còn mở đăng ký. Vui lòng chọn lại.'}</p><strong className="gk-price">{coursePrice(course?.price)}</strong><Link className="gk-button" to={`/courses/${row.courseId}#classes`}>Chọn lại lớp</Link></div></article>;})}
  {!createdOrder && warnings.length > 0 && (
   <section className="gk-program-warning" role="alert" aria-labelledby="gk-program-warning-heading">
     <h3 id="gk-program-warning-heading">⚠ Bạn đang đăng ký thêm lớp cùng chương trình</h3>

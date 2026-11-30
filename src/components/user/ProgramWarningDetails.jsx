@@ -1,6 +1,7 @@
 import {
   isLowerTarget, warningProgramName, warningTargets,
 } from '../../features/user/programWarnings';
+import { displayWarningText } from '../../features/user/displayMessages.js';
 
 function ClassSummary({ heading, name, code, targets }) {
   const targetsForClass = warningTargets(targets);
@@ -27,7 +28,7 @@ export default function ProgramWarningDetails({ warnings = [] }) {
     <div className="space-y-3">
       {warnings.map((warning, index) => {
         if (typeof warning === 'string') {
-          return <p key={index} className="!m-0 text-sm leading-6 text-amber-900">{warning}</p>;
+          return <p key={index} className="!m-0 text-sm leading-6 text-amber-900">{displayWarningText(warning)}</p>;
         }
         return (
           <div key={warning.acknowledgement || index} className="space-y-3">

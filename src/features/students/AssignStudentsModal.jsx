@@ -194,7 +194,7 @@ export default function AssignStudentsModal({
         )}
         <p className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs leading-5 text-slate-600">
           Đang chọn {selectedStudents.length} học sinh. Hệ thống đối chiếu trạng thái,
-          mục tiêu khóa học và lịch học trùng với các lớp khác trước khi thêm.
+          lịch học trùng và trạng thái lớp trước khi thêm. Mục tiêu lớp là định hướng học tập, không phải điều kiện điểm đầu vào.
         </p>
         <label className="grid gap-1.5 text-[13px] font-medium">
           Lớp

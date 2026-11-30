@@ -1,3 +1,5 @@
+import { formatTargetLabel } from './displayMessages.js';
+
 // Backend strings are consent tokens; presentation fields remain independent.
 export function warningAcknowledgements(warnings = []) {
   return warnings.map(warning => typeof warning === 'string' ? warning : warning.acknowledgement);
@@ -17,7 +19,7 @@ export function warningTargets(targets = {}) {
   return Object.entries(targets)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([type, value]) => ({
-      type, label: targetLabels[type] ?? type.replaceAll('_', ' '),
+      type, label: targetLabels[type] ?? formatTargetLabel(type),
       value: Number(value).toLocaleString('vi-VN', { maximumFractionDigits: 2 }),
     }));
 }
