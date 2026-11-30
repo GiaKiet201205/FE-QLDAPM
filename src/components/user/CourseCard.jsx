@@ -11,7 +11,20 @@ export default function CourseCard({ course, owned = false }) {
     <div className="gk-course-body"><span className="gk-badge">{course.category}</span><h3><Link to={`/courses/${course.id}`}>{course.title}</Link></h3>
       <p>{courseEntry(course)}</p><p>Tại trung tâm · {course.lessons} buổi · {course.duration}</p>
       <small>Học phí từ</small><strong className="gk-price">{coursePrice(course.price)}</strong>
-      <Link className="gk-button gk-button-wide" to={owned ? `/user/profile?course=${course.id}` : `/courses/${course.id}`}>{owned ? 'Xem khóa học đã đăng ký' : 'Xem chi tiết'}</Link>
+      <div className="gk-course-card-actions">
+        {owned ? (
+          <>
+            <Link className="gk-button gk-primary gk-button-wide" to={`/courses/${course.id}#classes`}>
+              Xem lớp khác / Đăng ký thêm
+            </Link>
+            <Link className="gk-button gk-button-wide" to={`/user/profile?course=${course.id}`}>
+              Xem khóa học đã đăng ký
+            </Link>
+          </>
+        ) : (
+          <Link className="gk-button gk-button-wide" to={`/courses/${course.id}`}>Xem chi tiết</Link>
+        )}
+      </div>
     </div>
   </article>;
 }

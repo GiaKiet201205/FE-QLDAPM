@@ -1,7 +1,7 @@
 import { useStore } from '../../features/storefront/useStore';
 import StoreStatus from '../../components/user/StoreStatus';
-import { useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { coursePrice } from '../../data/userCourses';
 import { courseImage, courseEntry, displayDate } from '../../data/storefront';
@@ -14,6 +14,15 @@ export default function CourseDetail() {
   const classes = publicClasses.filter((c) => c.courseId === courseId);
   const [selected, setSelected] = useState('');
   const [tab, setTab] = useState('overview');
+  const { hash } = useLocation();
+  // Scroll to the class picker even if the catalog was still loading during navigation.
+  useEffect(() => {
+    if (loading || error || hash !== '#classes') return undefined;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById('classes')?.scrollIntoView({ block: 'start' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [loading, error, hash, courseId]);
   if(loading||error)return <StoreStatus loading={loading} error={error} retry={refresh}/>;
   if (!course) return <div className="gk-container gk-empty"><h1>Không tìm thấy khóa học</h1><Link className="gk-button" to="/courses">Xem các khóa học</Link></div>;
   const chosen = classes.find((c) => c.id === (selected || params.get('class')) && c.seats>0);
