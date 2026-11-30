@@ -10,6 +10,8 @@ import { useAccountData } from '../../features/accounts/hooks/useAccountData';
 import { useStore } from '../../features/storefront/useStore';
 import { storeApi } from '../../services/storeApi';
 import StoreStatus from '../../components/user/StoreStatus';
+import ProgramWarningDetails from '../../components/user/ProgramWarningDetails';
+import { warningAcknowledgements } from '../../features/user/programWarnings';
 import {
   targetTypeLabels,
 } from "../../features/academic/targetEligibility";
@@ -80,7 +82,7 @@ export default function UserCheckout(){
     requestKey,
     items: rows,
     profile: contact,
-    acknowledgedWarnings: currentWarnings,
+    acknowledgedWarnings: warningAcknowledgements(currentWarnings),
   });
   setCreatedOrder(order);
   if(deferred||order.reviewRequired){refresh();toast.info('Đã gửi đăng ký. Trung tâm sẽ xác nhận trước khi ghi danh.');navigate('/user/profile',{replace:true});return;}
@@ -96,54 +98,19 @@ export default function UserCheckout(){
 <section className="gk-contact-form"><h2>Thông tin người đăng ký</h2><p className="gk-muted">Bạn có thể chỉnh sửa trực tiếp. Thông tin sẽ được cập nhật vào profile khi bấm Tiếp tục thanh toán.</p>{[['fullName','Họ và tên','text'],['phone','Số điện thoại','tel'],['email','Email liên hệ','email']].map(([name,label,type])=><label key={name}>{label}<input required name={name} type={type} maxLength={name==='phone'?15:100} pattern={name==='phone'?'[+]?[0-9]{9,15}':undefined} value={profile[name]} onChange={e=>setProfile(p=>({...p,[name]:e.target.value}))} disabled={pending}/></label>)}</section>
 {rows.map(row=>{const course=findUserCourse(row.courseId),cl=classes.find(c=>c.id===row.classId&&c.courseId===row.courseId);return <article className="gk-cart-item" key={row.courseId}>{course&&<img src={courseImage(course)} alt={course.title}/>}<div className="gk-cart-item-content"><h2>{course?.title||'Khóa học không còn hiển thị'}</h2><p>{cl?<>Lớp: {cl.code}<br/>{displayDate(cl.date)} · {cl.time}<br/>{cl.location}<br/>{Object.entries(cl.requiredTargets||{}).map(([type,value])=>`${targetTypeLabels[type] ?? type}: ${value}`).join(' · ')}</>:'Lớp không còn mở đăng ký. Vui lòng chọn lại.'}</p><strong className="gk-price">{coursePrice(course?.price)}</strong><Link className="gk-button" to={`/courses/${row.courseId}#classes`}>Chọn lại lớp</Link></div></article>;})}
  {!createdOrder && warnings.length > 0 && (
-  <section className="gk-program-warning" role="alert">
-
-    <h3>⚠ Cảnh báo đăng ký lớp học</h3>
-
-    <p>
-      Bạn đang theo học lớp thuộc cùng chương trình
-      với lớp muốn đăng ký.
-    </p>
-
-    <ul>
-      {warnings.map((warning, index) => (
-        <li key={index}>{warning}</li>
-      ))}
-    </ul>
-
-    <p>
-      Việc đăng ký sẽ không tự động hạ Target
-      hoặc hủy lớp hiện tại của bạn.
-    </p>
-
+  <section className="gk-program-warning" role="alert" aria-labelledby="gk-program-warning-heading">
+    <h3 id="gk-program-warning-heading">⚠ Bạn đang đăng ký thêm lớp cùng chương trình</h3>
+    <ProgramWarningDetails warnings={warnings} />
+    <p>Việc đăng ký sẽ không tự động thay đổi mục tiêu học tập hoặc hủy lớp hiện tại.</p>
     <label className="gk-consent">
-      <input
-        type="checkbox"
-        checked={warningAccepted}
-        disabled={pending}
-        onChange={(event) =>
-          setWarningAccepted(event.target.checked)
-        }
-      />
-
-      Tôi đã hiểu và vẫn muốn đăng ký lớp này.
+      <input type="checkbox" checked={warningAccepted} disabled={pending}
+        onChange={(event) => setWarningAccepted(event.target.checked)} />
+      Tôi đã hiểu và vẫn muốn đăng ký thêm lớp này.
     </label>
-
-    <button
-      type="button"
-      className="gk-button"
-      disabled={pending}
-      onClick={() =>
-        navigate(
-          courseId === "cart"
-            ? "/cart"
-            : `/courses/${courseId}#classes`
-        )
-      }
-    >
+    <button type="button" className="gk-button" disabled={pending}
+      onClick={() => navigate(courseId === 'cart' ? '/cart' : `/courses/${courseId}#classes`)}>
       Quay lại chọn lớp
     </button>
-
   </section>
  )}
  <label className="gk-consent"><input type="checkbox" checked={deferred} onChange={e=>setDeferred(e.target.checked)} disabled={pending}/>Đăng ký và thanh toán sau khi trung tâm xác nhận</label>

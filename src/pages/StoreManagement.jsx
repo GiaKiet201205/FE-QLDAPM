@@ -5,6 +5,8 @@ import './store-management.css';
 import Modal from "../components/ui/Modal";
 import Button from "../components/ui/Button";
 import ConfirmActionModal from "../components/ui/ConfirmActionModal";
+import ProgramWarningDetails from '../components/user/ProgramWarningDetails';
+import { warningAcknowledgements } from '../features/user/programWarnings';
 
 export default function StoreManagement(){
  const [data,setData]=useState(null);const [tab,setTab]=useState('courses');const [error,setError]=useState('');const [notice,setNotice]=useState('');const [pending,setPending]=useState(false);const [retry,setRetry]=useState(0);
@@ -137,7 +139,7 @@ async function submitAction(event) {
                 paymentDueDate: today,
                 note: "Xác nhận cảnh báo ghi danh",
                 reactivate: false,
-                acknowledgedWarnings: warnings,
+                acknowledgedWarnings: warningAcknowledgements(warnings),
               }
             : undefined,
         ),
@@ -176,7 +178,7 @@ async function submitAction(event) {
         reactivate:
           Boolean(order.reviewRequired) &&
           form.reactivate === "on",
-        acknowledgedWarnings: warnings,
+        acknowledgedWarnings: warningAcknowledgements(warnings),
       }),
     );
 
@@ -383,15 +385,8 @@ function renderAction() {
               Cảnh báo cùng chương trình đào tạo
             </strong>
 
-            <div className="max-h-40 space-y-2 overflow-y-auto">
-              {warnings.map((warning, index) => (
-                <p
-                  key={index}
-                  className="text-xs leading-5 text-amber-800"
-                >
-                  {warning}
-                </p>
-              ))}
+            <div className="max-h-80 overflow-y-auto">
+              <ProgramWarningDetails warnings={warnings} />
             </div>
 
             <label className="flex items-start gap-2 text-sm text-amber-900">
