@@ -11,6 +11,8 @@ import {
   targetTypeLabels,
 } from "../features/academic/targetEligibility";
 import { useAcademicData } from "../features/academic/AcademicDataContext";
+import Modal from "../components/ui/Modal";
+import Button from "../components/ui/Button";
 
 export default function Students({ role }) {
   const roleKey = role?.key ?? "ADMIN";
@@ -74,6 +76,11 @@ export default function Students({ role }) {
   const [pendingAction, setPendingAction] = useState(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [actionError, setActionError] = useState("");
+  const [linkingStudent, setLinkingStudent] = useState(null);
+  const [linkUsername, setLinkUsername] = useState("");
+  const [linkVerified, setLinkVerified] = useState(false);
+  const [linkBusy, setLinkBusy] = useState(false);
+  const [linkError, setLinkError] = useState("");
 
   const filtered = useMemo(() => {
     const keyword = search.trim().toLowerCase();
@@ -216,6 +223,67 @@ export default function Students({ role }) {
     setMessage("");
   }
 
+  function openLinkAccount() {
+    if (!selected || !canManage) return;
+
+    setLinkingStudent(selected);
+    setLinkUsername("");
+    setLinkVerified(false);
+    setLinkError("");
+  }
+
+  function closeLinkAccount() {
+    if (linkBusy) return;
+
+    setLinkingStudent(null);
+    setLinkUsername("");
+    setLinkVerified(false);
+    setLinkError("");
+  }
+
+  async function submitLinkAccount(event) {
+    event.preventDefault();
+
+    if (!linkingStudent || !canManage || linkBusy) return;
+
+    const username = linkUsername.trim();
+
+    if (!username || username.length > 50) {
+      setLinkError("Vui lòng nhập username hợp lệ.");
+      return;
+    }
+
+    if (!linkVerified) {
+      setLinkError(
+        "Vui lòng xác nhận đã kiểm tra danh tính và quyền sở hữu tài khoản.",
+      );
+      return;
+    }
+
+    setLinkBusy(true);
+    setLinkError("");
+
+    try {
+      await studentApi.linkAccount(
+        linkingStudent.id,
+        username,
+      );
+
+      await refreshData();
+
+      setMessage("Đã liên kết tài khoản USER.");
+      setLinkingStudent(null);
+      setLinkUsername("");
+      setLinkVerified(false);
+    } catch (e) {
+      setLinkError(
+        e?.message || "Không thể liên kết tài khoản.",
+      );
+    } finally {
+      setLinkBusy(false);
+    }
+  }
+
   function handleDelete() {
     if (!selected || !canManage) return;
     setActionError("");
@@ -351,9 +419,129 @@ export default function Students({ role }) {
           canManage && selected ? handleStatusChange : undefined
         }
         studentTargets={studentTargets}
-        onLinkAccount={canManage && selected ? async () => { const username=window.prompt('Nhập username USER đã xác minh đúng chủ hồ sơ'); if(!username?.trim())return; if(!window.confirm('Xác nhận đã kiểm tra danh tính và quyền sở hữu tài khoản?'))return; try{await studentApi.linkAccount(selected.id,username.trim());await refreshData();setMessage('Đã liên kết tài khoản USER.');}catch(e){setMessage(e.message);} } : undefined}
+        onLinkAccount={
+          canManage && selected
+            ? openLinkAccount
+            : undefined
+        }
         onDelete={canManage && selected ? handleDelete : undefined}
       />
+
+      {linkingStudent && (
+        <Modal
+          title="Liên kết tài khoản USER"
+          onClose={closeLinkAccount}
+          maxWidth="max-w-lg"
+        >
+          <form
+            onSubmit={submitLinkAccount}
+            className="space-y-4 text-sm"
+          >
+            <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs text-slate-500">
+                Hồ sơ học viên cần liên kết
+              </p>
+
+              <strong className="block text-base text-slate-900">
+                {linkingStudent.fullName}
+              </strong>
+
+              <p>
+                Mã học viên: {linkingStudent.studentCode}
+              </p>
+
+              <p>
+                Email: {linkingStudent.email || "Chưa cập nhật"}
+              </p>
+
+              <p>
+                Số điện thoại: {linkingStudent.phone || "Chưa cập nhật"}
+              </p>
+            </div>
+
+            <label className="grid gap-2 font-medium">
+              Username tài khoản USER *
+
+              <input
+                type="text"
+                value={linkUsername}
+                onChange={(event) => {
+                  setLinkUsername(event.target.value);
+                  setLinkVerified(false);
+                  setLinkError("");
+                }}
+                maxLength={50}
+                placeholder="Nhập username tài khoản USER"
+                required
+                disabled={linkBusy}
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#173557] focus:ring-1 focus:ring-[#173557]"
+              />
+            </label>
+
+            <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
+              <strong className="text-amber-900">
+                Xác minh danh tính
+              </strong>
+
+              <p className="text-xs leading-5 text-amber-800">
+                Chỉ liên kết tài khoản USER đã được xác minh
+                thuộc đúng học viên này. Liên kết sai tài khoản
+                có thể làm lộ thông tin học tập.
+              </p>
+
+              <label className="flex items-start gap-2 text-amber-900">
+                <input
+                  type="checkbox"
+                  checked={linkVerified}
+                  onChange={(event) =>
+                    setLinkVerified(event.target.checked)
+                  }
+                  required
+                  disabled={linkBusy}
+                  className="mt-1 accent-[#173557]"
+                />
+
+                Tôi đã kiểm tra danh tính và quyền sở hữu
+                tài khoản USER.
+              </label>
+            </div>
+
+            {linkError && (
+              <p
+                role="alert"
+                className="rounded-md bg-red-50 p-3 text-red-700"
+              >
+                {linkError}
+              </p>
+            )}
+
+            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+              <Button
+                type="button"
+                disabled={linkBusy}
+                onClick={closeLinkAccount}
+              >
+                Quay lại
+              </Button>
+
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={
+                  linkBusy ||
+                  !linkUsername.trim() ||
+                  !linkVerified
+                }
+              >
+                {linkBusy
+                  ? "Đang liên kết..."
+                  : "Xác nhận liên kết"}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
 
       {pendingAction && (
         <ConfirmActionModal
