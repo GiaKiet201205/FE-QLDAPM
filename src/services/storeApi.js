@@ -18,7 +18,7 @@ export const storeApi={
  editClass:(id,body)=>apiRequest(`/store/admin/classes/${encodeURIComponent(id)}`,{method:'PUT',body:JSON.stringify(body)}),
  studentAccounts:()=>apiRequest('/store/admin/users'),
  setStudentAccountStatus:(username,status)=>apiRequest(`/store/admin/users/${encodeURIComponent(username)}/status`,{method:'PATCH',body:JSON.stringify({status})}),
- adminOrders:()=>apiRequest('/store/admin/orders'),
+ adminOrders:(page=0,filter='all')=>apiRequest(`/store/admin/orders?page=${page}&size=50&filter=${encodeURIComponent(filter)}`),
  reject:(id)=>post(`/store/admin/orders/${encodeURIComponent(id)}/reject`),
  confirm:(id,body)=>post(`/store/admin/orders/${encodeURIComponent(id)}/confirm`,body),
  receive:(id,body)=>post(`/store/admin/orders/${encodeURIComponent(id)}/receive`,body),
