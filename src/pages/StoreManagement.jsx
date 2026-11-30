@@ -10,13 +10,80 @@ export default function StoreManagement(){
  const [courseId,setCourseId]=useState('');const [classId,setClassId]=useState('');
  useEffect(()=>{let active=true;Promise.all([storeApi.adminCatalog(),storeApi.adminOrders(),storeApi.consultations(),storeApi.studentAccounts()]).then(([catalog,orders,consultations,users])=>{if(active){setData({...catalog,orders,consultations,users});setError('');}}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[retry]);
  async function save(request){if(pending)return;setPending(true);setError('');setNotice('');try{await request();setNotice('Đã lưu. Website sẽ đọc dữ liệu mới khi tải trang hoặc quay lại cửa sổ.');setRetry(n=>n+1);}catch(e){setError(e.message);}finally{setPending(false);}}
- function confirmOrder(o){
-  if(o.paymentStatus==='PAID'&&!o.reviewRequired){save(()=>storeApi.confirm(o.id));return;}
-  const paymentDueDate=window.prompt('Hạn đóng học phí (YYYY-MM-DD)',today);if(!paymentDueDate)return;
-  const note=window.prompt('Lý do xác nhận ghi danh trước thu tiền / duyệt hồ sơ');if(!note?.trim())return;
-  const reactivate=o.reviewRequired?window.confirm('Xác nhận kích hoạt lại hồ sơ bảo lưu?'):false;
-  if(o.reviewRequired&&!reactivate)return;
-  save(()=>storeApi.confirm(o.id,{paymentDueDate,note:note.trim(),reactivate}));
+ async function confirmOrder(o) {
+    if (pending) return;
+
+    setError("");
+
+    try {
+        const warnings =
+        await storeApi.adminEnrollmentWarnings(o.id);
+
+        if (warnings.length > 0) {
+        const accepted = window.confirm(
+            "CẢNH BÁO GHI DANH\n\n" +
+            warnings.join("\n\n") +
+            "\n\nBạn vẫn muốn xác nhận ghi danh?",
+        );
+
+        if (!accepted) return;
+        }
+
+        if (
+        o.paymentStatus === "PAID" &&
+        !o.reviewRequired
+        ) {
+        save(() =>
+            storeApi.confirm(
+            o.id,
+            warnings.length
+                ? {
+                    paymentDueDate: today,
+                    note: "Xác nhận cảnh báo ghi danh",
+                    reactivate: false,
+                    acknowledgedWarnings: warnings,
+                }
+                : undefined,
+            ),
+        );
+
+        return;
+        }
+
+        const paymentDueDate = window.prompt(
+        "Hạn đóng học phí (YYYY-MM-DD)",
+        today,
+        );
+
+        if (!paymentDueDate) return;
+
+        const note = window.prompt(
+        "Lý do xác nhận ghi danh trước thu tiền / duyệt hồ sơ",
+        );
+
+        if (!note?.trim()) return;
+
+        const reactivate = o.reviewRequired
+        ? window.confirm(
+            "Xác nhận kích hoạt lại hồ sơ bảo lưu?",
+            )
+        : false;
+
+        if (o.reviewRequired && !reactivate) {
+        return;
+        }
+
+        save(() =>
+        storeApi.confirm(o.id, {
+            paymentDueDate,
+            note: note.trim(),
+            reactivate,
+            acknowledgedWarnings: warnings,
+        }),
+        );
+    } catch (e) {
+        setError(e.message);
+    }
  }
  function receiveOrder(o){
   const method=window.prompt('Phương thức: CASH hoặc BANK_TRANSFER','CASH');if(!['CASH','BANK_TRANSFER'].includes(method))return;

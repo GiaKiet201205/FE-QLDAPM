@@ -114,7 +114,35 @@ export default function AddClassStudentsModal({
     setSaving(true);
     setError("");
     try {
-      await onAdd(selectedIds);
+      const selected = candidates.filter(
+        (item) => selectedIds.includes(item.student.id),
+      );
+
+      const warnings = selected.flatMap(
+        (item) => item.eligibility.warnings ?? [],
+      );
+
+      if (warnings.length > 0) {
+        const accepted = window.confirm(
+          "CẢNH BÁO PHÂN LỚP\n\n" +
+            selected
+              .filter(
+                (item) => item.eligibility.warnings?.length,
+              )
+              .map(
+                (item) =>
+                  item.student.fullName +
+                  ":\n" +
+                  item.eligibility.warnings.join("\n"),
+              )
+              .join("\n\n") +
+            "\n\nBạn có muốn tiếp tục phân lớp không?",
+        );
+
+        if (!accepted) return;
+      }
+
+      await onAdd(selectedIds, warnings);
     } catch (err) {
       setError(err?.message || "Không thể thêm học sinh vào lớp.");
     } finally {

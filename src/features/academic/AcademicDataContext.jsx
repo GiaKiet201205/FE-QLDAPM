@@ -6,6 +6,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { canonicalCourseId } from "./targetEligibility";
 import { studentApi } from "../../services/studentApi";
 import { classApi } from "../../services/classApi";
 import { schedulingApi } from "../../services/api";
@@ -433,9 +434,17 @@ export function AcademicDataProvider({ children }) {
   );
 
   const assignStudentsToClass = useCallback(
-    async (studentIds, classId) => {
+    async (
+      studentIds,
+      classId,
+      acknowledgedWarnings = [],
+    ) => {
       try {
-        const response = await classApi.addStudents(classId, studentIds);
+        const response = await classApi.addStudents(
+          classId,
+          studentIds,
+          acknowledgedWarnings,
+        );
         await refreshData();
         return { ok: true, added: response?.affected ?? studentIds.length };
       } catch (error) {
@@ -468,6 +477,7 @@ export function AcademicDataProvider({ children }) {
         eligible: row.eligibility.eligible,
         code: row.eligibility.code,
         reasons: row.eligibility.reasons ?? [],
+        warnings: row.eligibility.warnings ?? [],
         checks: Object.entries(row.eligibility.requiredTargets ?? {}).map(
           ([targetType, requiredTarget]) => ({
             targetType,
@@ -501,7 +511,8 @@ export function AcademicDataProvider({ children }) {
         studentTargets
           .filter(
             (item) =>
-              item.studentId === studentId && item.courseId === classItem.courseId,
+              item.studentId === studentId &&
+              canonicalCourseId(item.courseId) === canonicalCourseId(classItem.courseId),
           )
           .map((item) => [item.targetType, Number(item.targetValue)]),
       );

@@ -8,6 +8,7 @@ export const storeApi={
  enrollments:()=>apiRequest('/store/me/enrollments'),
  orders:()=>apiRequest('/store/me/orders'),
  checkout:(body)=>post('/store/me/orders',body),
+ enrollmentWarnings: (items) => post('/store/me/enrollment-warnings', { items }),
  cancel:(id)=>post(`/store/me/orders/${encodeURIComponent(id)}/cancel`),
  profile:(body)=>apiRequest('/store/me/profile',{method:'PUT',body:JSON.stringify(body)}),
  consultation:(body)=>apiRequest('/store/consultations',{method:'POST',skipAuth:true,body:JSON.stringify(body)}),
@@ -21,5 +22,9 @@ export const storeApi={
  reject:(id)=>post(`/store/admin/orders/${encodeURIComponent(id)}/reject`),
  confirm:(id,body)=>post(`/store/admin/orders/${encodeURIComponent(id)}/confirm`,body),
  receive:(id,body)=>post(`/store/admin/orders/${encodeURIComponent(id)}/receive`,body),
+ adminEnrollmentWarnings: (id) =>
+  apiRequest(
+    `/store/admin/orders/${encodeURIComponent(id)}/warnings`,
+  ),
  consultations:()=>apiRequest('/store/admin/consultations'),
 };

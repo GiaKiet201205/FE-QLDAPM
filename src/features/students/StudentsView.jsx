@@ -280,9 +280,28 @@ function StudentDetail({
                       {classItem.classCode}
                     </span>
                     <span className="mt-1 block text-xs text-slate-500">
-                      {classItem.status} · {classItem.membershipStatus}
+                      {classItem.status} · {
+                        classItem.membershipStatus === "INACTIVE" &&
+                        classItem.inactiveReason === "STUDENT_ON_LEAVE"
+                          ? "ON LEAVE"
+                          : classItem.membershipStatus
+                      }
                     </span>
-                    {classItem.inactiveReason&&<span className="block text-xs text-slate-500">{classItem.inactiveReason}</span>}
+                    {classItem.inactiveReason && (
+                      <span className="block text-xs text-slate-500">
+                        {
+                          {
+                            STUDENT_ON_LEAVE:
+                              "Học viên bảo lưu, chưa khôi phục lớp",
+                            STUDENT_GRADUATED:
+                              "Học viên đã tốt nghiệp",
+                            REMOVED_FROM_CLASS:
+                              "Học viên đã được đưa ra khỏi lớp",
+                          }[classItem.inactiveReason]
+                          ?? classItem.inactiveReason
+                        }
+                      </span>
+                    )}
                   </div>
                 ))
               ) : (

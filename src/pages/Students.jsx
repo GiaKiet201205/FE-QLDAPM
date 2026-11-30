@@ -5,7 +5,11 @@ import StudentFormModal from "../features/students/StudentFormModal";
 import ConfirmActionModal from "../components/ui/ConfirmActionModal";
 import AssignStudentsModal from "../features/students/AssignStudentsModal";
 import { PAGE_SIZE, emptyForm } from "../features/students/studentConfig";
-import { courseTargetDefinitions } from "../features/academic/targetEligibility";
+import {
+  courseTargetDefinitions,
+  canonicalCourseId,
+  targetTypeLabels,
+} from "../features/academic/targetEligibility";
 import { useAcademicData } from "../features/academic/AcademicDataContext";
 
 export default function Students({ role }) {
@@ -34,6 +38,7 @@ export default function Students({ role }) {
   const targetDefinitions = useMemo(() => {
     const definitions = { ...courseTargetDefinitions };
     for (const course of apiCourses) {
+      if (canonicalCourseId(course.id) !== course.id) continue;
       if (definitions[course.id]) continue;
       const courseClasses = new Set(classes.filter((cls) => cls.courseId === course.id).map((cls) => cls.id));
       const types = [...new Set([
@@ -44,7 +49,13 @@ export default function Students({ role }) {
       definitions[course.id] = {
         courseLabel: course.name,
         scaleNote: "Tiêu chí tùy chỉnh theo yêu cầu của lớp.",
-        targets: types.map((type) => ({ type, label: type, min: 0, max: undefined, step: "any" })),
+        targets: types.map((type) => ({
+          type,
+          label: targetTypeLabels[type] ?? type,
+          min: 0,
+          max: undefined,
+          step: "any",
+        })),
       };
     }
     return definitions;
@@ -251,14 +262,21 @@ export default function Students({ role }) {
     }
   }
 
-  async function assignSelected(classId) {
+  async function assignSelected(
+    classId,
+    acknowledgedWarnings = [],
+  ) {
     const ids = checked.length
       ? checked
       : selected
         ? [selected.id]
         : [];
 
-    const result = await assignStudentsToClass(ids, classId);
+    const result = await assignStudentsToClass(
+      ids,
+      classId,
+      acknowledgedWarnings,
+    );
     if (!result.ok) throw new Error(result.reason || "Không thể thêm học sinh vào lớp.");
     setAssigning(false);
     setChecked([]);

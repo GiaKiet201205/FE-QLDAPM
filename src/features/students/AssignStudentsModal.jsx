@@ -77,7 +77,37 @@ export default function AssignStudentsModal({
     setSaving(true);
     setError("");
     try {
-      await onAssign(effectiveClassId);
+      const selected = evaluations.filter(
+        (item) =>
+          !item.alreadyActive &&
+          item.eligibility.eligible,
+      );
+
+      const warnings = selected.flatMap(
+        (item) => item.eligibility.warnings ?? [],
+      );
+
+      if (warnings.length > 0) {
+        const accepted = window.confirm(
+          "CẢNH BÁO PHÂN LỚP\n\n" +
+            selected
+              .filter(
+                (item) => item.eligibility.warnings?.length,
+              )
+              .map(
+                (item) =>
+                  item.student.fullName +
+                  ":\n" +
+                  item.eligibility.warnings.join("\n"),
+              )
+              .join("\n\n") +
+            "\n\nBạn có muốn tiếp tục phân lớp không?",
+        );
+
+        if (!accepted) return;
+      }
+
+      await onAssign(effectiveClassId, warnings);
     } catch (err) {
       setError(err?.message || "Không thể thêm học sinh. Hãy kiểm tra điều kiện và thử lại.");
     } finally {
