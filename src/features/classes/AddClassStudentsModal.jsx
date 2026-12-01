@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import Button from "../../components/ui/Button";
 import Modal from "../../components/ui/Modal";
+import ConfirmActionModal from "../../components/ui/ConfirmActionModal";
+import { formatTargetLabel } from "../user/displayMessages.js";
 
 export default function AddClassStudentsModal({
   classItem,
@@ -18,6 +20,8 @@ export default function AddClassStudentsModal({
   const [loading, setLoading] = useState(Boolean(loadCandidates));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [warningReview, setWarningReview] = useState(null);
+  const [submitError, setSubmitError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -36,7 +40,7 @@ export default function AddClassStudentsModal({
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err?.message || "Could not load student candidates.");
+          setError(err?.message || "Không thể tải danh sách học viên.");
           setServerCandidates([]);
         }
       })
@@ -108,18 +112,66 @@ export default function AddClassStudentsModal({
     );
   }
 
-  async function submit(event) {
-    event.preventDefault();
-    if (!selectedIds.length || loading || saving || error) return;
+  async function performAdd(ids, warnings) {
+    if (saving) return;
+
     setSaving(true);
-    setError("");
+    setSubmitError("");
+
     try {
-      await onAdd(selectedIds);
+      await onAdd(ids, warnings);
+      setWarningReview(null);
     } catch (err) {
-      setError(err?.message || "Không thể thêm học sinh vào lớp.");
+      setSubmitError(err?.message || "Không thể thêm học viên vào lớp.");
     } finally {
       setSaving(false);
     }
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+
+    if (!selectedIds.length || loading || saving || error) return;
+
+    setSubmitError("");
+
+    const allCandidates =
+      serverCandidates ??
+      students.map((student) => ({
+        student,
+        alreadyActive: currentIds.has(student.id),
+        eligibility: getEligibility(student.id, classItem.id),
+      }));
+
+    const selected = allCandidates.filter(
+      (item) =>
+        selectedIds.includes(item.student.id) &&
+        !item.alreadyActive &&
+        item.eligibility.eligible,
+    );
+
+    if (selected.length !== selectedIds.length) {
+      setSubmitError(
+        "Danh sách học viên không còn đủ điều kiện. Vui lòng kiểm tra lại.",
+      );
+      return;
+    }
+
+    const warnings = selected.flatMap(
+      (item) => item.eligibility.warnings ?? [],
+    );
+
+    if (warnings.length > 0) {
+      setWarningReview({
+        ids: [...selectedIds],
+        selected,
+        warnings,
+      });
+
+      return;
+    }
+
+    await performAdd(selectedIds, []);
   }
 
   function StudentRow({ item, disabled = false }) {
@@ -157,7 +209,7 @@ export default function AddClassStudentsModal({
                   : "shrink-0 text-xs font-medium text-emerald-700"
               }
             >
-              {disabled ? "Not eligible" : "Eligible"}
+              {disabled ? "Chưa đủ điều kiện" : "Có thể ghi danh"}
             </span>
           </span>
 
@@ -166,8 +218,8 @@ export default function AddClassStudentsModal({
               {eligibility.checks
                 .map((check) =>
                   check.targetValue == null
-                    ? `${check.targetType}: not set / required ${check.requiredTarget}`
-                    : `${check.targetType}: ${check.targetValue} / required ${check.requiredTarget}`,
+                    ? `${formatTargetLabel(check.targetType)}: chưa thiết lập · Mục tiêu lớp: ${check.requiredTarget}`
+                    : `${formatTargetLabel(check.targetType)}: ${check.targetValue} · Mục tiêu lớp: ${check.requiredTarget}`,
                 )
                 .join(" · ")}
             </span>
@@ -183,13 +235,64 @@ export default function AddClassStudentsModal({
     );
   }
 
+  if (warningReview) {
+    return (
+      <ConfirmActionModal
+        title="Cảnh báo phân lớp"
+        description="Một số học viên đang theo học lớp thuộc cùng chương trình đào tạo."
+        detail={
+          <div className="max-h-64 space-y-3 overflow-y-auto">
+            {warningReview.selected
+              .filter((item) => item.eligibility.warnings?.length)
+              .map((item) => (
+                <div
+                  key={item.student.id}
+                  className="rounded-md border border-amber-200 bg-amber-50 p-3"
+                >
+                  <strong className="text-amber-900">
+                    {item.student.fullName}
+                  </strong>
+
+                  {item.eligibility.warnings.map((warning, index) => (
+                    <p
+                      key={index}
+                      className="mt-2 text-xs leading-5 text-amber-800"
+                    >
+                      {warning}
+                    </p>
+                  ))}
+                </div>
+              ))}
+          </div>
+        }
+        confirmLabel="Tiếp tục phân lớp"
+        busy={saving}
+        error={submitError}
+        onClose={() => {
+          setWarningReview(null);
+          setSubmitError("");
+        }}
+        onConfirm={() => performAdd(warningReview.ids, warningReview.warnings)}
+      />
+    );
+  }
   return (
     <Modal
       title={`Add students · ${classItem.classCode}`}
-      onClose={() => { if (!saving) onClose(); }}
+      onClose={() => {
+        if (!saving) onClose();
+      }}
       maxWidth="max-w-2xl"
     >
       <form onSubmit={submit} className="grid gap-4">
+        {submitError && (
+          <p
+            role="alert"
+            className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+          >
+            {submitError}
+          </p>
+        )}
         <div className="flex h-9 items-center gap-2 rounded-md border border-slate-300 bg-slate-50 px-3 text-slate-400">
           <Search size={15} />
           <input
@@ -216,7 +319,7 @@ export default function AddClassStudentsModal({
               {eligible.length > 0 && (
                 <>
                   <div className="sticky top-0 z-10 border-b border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                    Eligible · {eligible.length}
+                    Có thể ghi danh · {eligible.length}
                   </div>
                   {eligible.map((item) => (
                     <StudentRow key={item.student.id} item={item} />
@@ -227,21 +330,17 @@ export default function AddClassStudentsModal({
               {blocked.length > 0 && (
                 <>
                   <div className="border-y border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                    Not eligible · {blocked.length}
+                    Chưa đủ điều kiện · {blocked.length}
                   </div>
                   {blocked.map((item) => (
-                    <StudentRow
-                      key={item.student.id}
-                      item={item}
-                      disabled
-                    />
+                    <StudentRow key={item.student.id} item={item} disabled />
                   ))}
                 </>
               )}
 
               {!candidates.length && !error && (
                 <p className="p-5 text-center text-xs text-slate-400">
-                  No students are available for this class.
+                  Không có học viên phù hợp để chọn vào lớp này.
                 </p>
               )}
             </>
@@ -249,13 +348,12 @@ export default function AddClassStudentsModal({
         </div>
 
         <p className="text-xs leading-5 text-slate-500">
-          Eligibility is validated by the backend against student status, course
-          targets and the class target requirement before membership is created.
+          Hệ thống kiểm tra trạng thái học viên, tình trạng lớp, lịch trùng và sĩ số trước khi ghi danh. Mục tiêu lớp là kết quả học tập mong muốn, không phải yêu cầu điểm đầu vào.
         </p>
 
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-slate-500">
-            {selectedIds.length} selected
+            Đã chọn {selectedIds.length} học viên
           </span>
           <div className="flex gap-2">
             <Button type="button" onClick={onClose} disabled={saving}>
@@ -264,7 +362,9 @@ export default function AddClassStudentsModal({
             <Button
               type="submit"
               variant="primary"
-              disabled={!selectedIds.length || loading || saving || Boolean(error)}
+              disabled={
+                !selectedIds.length || loading || saving || Boolean(error)
+              }
             >
               {saving ? "Đang thêm..." : "Add Students"}
             </Button>

@@ -92,6 +92,7 @@ function StudentDetail({
   onEdit,
   onChangeStatus,
   studentTargets,
+  onLinkAccount,
   onDelete,
 }) {
   return (
@@ -110,7 +111,7 @@ function StudentDetail({
       onTabChange={setTab}
       onClose={onClose}
       footer={
-        student && (onEdit || onChangeStatus || onDelete) ? (
+        student && (onEdit || onChangeStatus || onDelete || onLinkAccount) ? (
           <div className="grid gap-2">
             {onEdit && (
               <Button variant="primary" className="w-full" onClick={onEdit}>
@@ -118,6 +119,7 @@ function StudentDetail({
               </Button>
             )}
 
+            {onLinkAccount && <Button onClick={onLinkAccount}>Link USER Account</Button>}
             {onChangeStatus && student.status === "Active" && (
               <div className="grid grid-cols-2 gap-2">
                 <Button onClick={() => onChangeStatus("On Leave")}>
@@ -258,7 +260,7 @@ function StudentDetail({
 
               <div className="py-3.5 text-[13px]">
                 <span className={labelClass}>Current classes</span>
-                <span>{classes.length || 0}</span>
+                <span>{classes.filter(c=>c.membershipStatus==='ACTIVE'&&['DRAFT','READY','RUNNING'].includes(c.status)).length}</span>
               </div>
             </>
           )}
@@ -278,8 +280,28 @@ function StudentDetail({
                       {classItem.classCode}
                     </span>
                     <span className="mt-1 block text-xs text-slate-500">
-                      {classItem.status}
+                      {classItem.status} · {
+                        classItem.membershipStatus === "INACTIVE" &&
+                        classItem.inactiveReason === "STUDENT_ON_LEAVE"
+                          ? "ON LEAVE"
+                          : classItem.membershipStatus
+                      }
                     </span>
+                    {classItem.inactiveReason && (
+                      <span className="block text-xs text-slate-500">
+                        {
+                          {
+                            STUDENT_ON_LEAVE:
+                              "Học viên bảo lưu, chưa khôi phục lớp",
+                            STUDENT_GRADUATED:
+                              "Học viên đã tốt nghiệp",
+                            REMOVED_FROM_CLASS:
+                              "Học viên đã được đưa ra khỏi lớp",
+                          }[classItem.inactiveReason]
+                          ?? classItem.inactiveReason
+                        }
+                      </span>
+                    )}
                   </div>
                 ))
               ) : (
@@ -381,6 +403,7 @@ export default function StudentsView({
   onEdit,
   onChangeStatus,
   studentTargets,
+  onLinkAccount,
   onDelete,
 }) {
   function classSummary(studentId) {
@@ -561,6 +584,7 @@ export default function StudentsView({
           onEdit={onEdit}
           onChangeStatus={onChangeStatus}
           studentTargets={studentTargets}
+          onLinkAccount={onLinkAccount}
           onDelete={onDelete}
         />
       </div>

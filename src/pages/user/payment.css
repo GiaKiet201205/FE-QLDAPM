@@ -1,1 +1,45 @@
 .gk-payment-choices{border:0;padding:0;margin:24px 0;min-width:0}.gk-payment-choices legend{font-size:20px;font-weight:600;margin-bottom:16px}.gk-payment-choices>label{display:flex;align-items:center;gap:15px;border:1px solid #dce6e4;border-radius:10px;padding:17px;margin-bottom:12px;background:white;cursor:pointer}.gk-payment-choices>label.is-selected{border-color:#07857f;background:#edf8f4;box-shadow:0 0 0 1px #07857f}.gk-payment-choices>label.is-unavailable{opacity:.65;cursor:default}.gk-payment-choices input{accent-color:#07857f;flex-shrink:0}.gk-payment-brand{display:inline-flex;align-items:center;justify-content:center;min-width:78px;min-height:42px;border-radius:8px;background:#f2f5fa;color:#1b438b;font-size:16px;font-weight:800}.gk-payment-brand-zalopay{color:#0068ff;background:#edf5ff}.gk-payment-choices strong,.gk-payment-choices small{display:block}.gk-payment-choices small{font-size:13px;color:#607583;line-height:1.6;margin-top:4px}
+.gk-program-warning {
+  margin: 16px 0;
+  padding: 18px;
+  border: 1px solid #e5bd69;
+  background: #fff8e8;
+  border-radius: 12px;
+  color: #854d0e;
+}
+
+.gk-program-warning h3 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.gk-program-warning p {
+  margin: 10px 0;
+  line-height: 1.6;
+}
+
+.gk-program-warning ul {
+  padding-left: 22px;
+  margin: 12px 0;
+}
+
+.gk-program-warning li {
+  margin-bottom: 8px;
+  line-height: 1.6;
+}
+
+.gk-program-warning .gk-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.gk-program-warning input[type="checkbox"] {
+  accent-color: #b45309;
+}
+
+.gk-program-warning button {
+  margin-top: 8px;
+}

@@ -60,6 +60,8 @@
 .gk-course-body h3{font-size:19px;margin:10px 0 24px;min-height:56px}
 .gk-course-body p{font-size:12px;color:var(--muted);margin-bottom:8px}
 .gk-course-body small{font-size:11px;color:var(--muted);margin-top:auto;padding-top:6px}
+.gk-course-card-actions{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.gk-course-card-actions .gk-button{width:100%;white-space:normal;text-align:center}
 .gk-price{font-size:24px;line-height:1.5;letter-spacing:.3px;display:block;margin:8px 0 12px;font-weight:700}
 .gk-opening-list{display:grid;gap:14px}
 .gk-opening{display:flex;gap:28px;align-items:center;background:#fff;border-radius:7px;padding:23px}
@@ -403,3 +405,11 @@ border: none;
 .gk-catalog-pagination .gk-button { min-height: 42px; padding: 10px 14px; font-size: 14px; }
 .gk-catalog-pagination .gk-page-number { min-width: 42px; }
 .gk-profile .gk-payment-status{font-weight:600;color:#07857f}.gk-profile .gk-payment-status.is-cancelled{color:#607583}
+
+/* Personal enrollment context is informational; only the public openings are selectable. */
+.gk-current-classes{margin-bottom:28px}
+.gk-current-classes>.gk-muted{font-size:12px}
+.gk-current-class-option{background:#edf8f4;border-color:#b9dfd3}
+.gk-current-class-option .gk-results-title h3{font-size:16px;margin:0}
+.gk-current-class-targets{font-weight:600;color:#17695e!important}
+.gk-class-option button:disabled{opacity:.65;cursor:not-allowed}

@@ -19,7 +19,9 @@ export const classApi = {
       body: JSON.stringify({ status }),
     }),
   staffingCoverage: (classId, role) =>
-    apiRequest(`/class-planning/${classId}/staffing?role=${encodeURIComponent(role)}`),
+    apiRequest(
+      `/class-planning/${classId}/staffing?role=${encodeURIComponent(role)}`,
+    ),
   assignStaffingRange: (classId, request) =>
     apiRequest(`/class-planning/${classId}/staffing`, {
       method: "POST",
@@ -46,10 +48,13 @@ export const classApi = {
       method: "PATCH",
       body: JSON.stringify({ status }),
     }),
-  addStudents: (classId, studentIds) =>
+  addStudents: (classId, studentIds, acknowledgedWarnings = []) =>
     apiRequest(`/classes/${classId}/students`, {
       method: "POST",
-      body: JSON.stringify({ studentIds }),
+      body: JSON.stringify({
+        studentIds,
+        acknowledgedWarnings,
+      }),
     }),
   removeStudent: (classId, studentId) =>
     apiRequest(`/classes/${classId}/students/${studentId}`, {

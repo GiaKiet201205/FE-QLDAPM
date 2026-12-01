@@ -18,6 +18,7 @@ export default function RangeStaffingPanel({
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [replace, setReplace] = useState(false);
+  const [acceptedReplacement, setAcceptedReplacement] = useState("");
   const [coverage, setCoverage] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -77,12 +78,35 @@ export default function RangeStaffingPanel({
   const otherAssigned = matching.filter((slot) =>
     slot.assignmentId && slot.employeeId !== employeeId).length;
   const manyAssigned = matching.filter((slot) => Number(slot.assignedCount) > 1).length;
+  const replacementKey = JSON.stringify({
+    classId,
+    role,
+    employeeId,
+    campus,
+    workplaceId,
+    scope,
+    replace,
+    sessionIds: selected.length
+      ? selected.map((slot) => slot.id)
+      : matching.map((slot) => slot.id),
+  });
+
+  const replacementConfirmed =
+    acceptedReplacement === replacementKey;
+
+  useEffect(() => {
+    setAcceptedReplacement("");
+  }, [replacementKey]);
 
   async function applyRange() {
     if (!classId || !employeeId || (!selected.length && !canConfirmExistingCourse) || saving) return;
-    if (replace && !window.confirm(
-      `Thay nhân sự cho ${selected.length} buổi được chọn? Các buổi khác và lịch sử điểm danh vẫn giữ nguyên.`
-    )) return;
+    if (replace && !replacementConfirmed) {
+      setError(
+        "Vui lòng xác nhận thay nhân sự trước khi tiếp tục.",
+      );
+
+      return;
+    }
 
     setSaving(true);
     setMessage("");
@@ -188,12 +212,87 @@ export default function RangeStaffingPanel({
         )}
       </div>
 
+      {replace && !loading && (
+        <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
+          <strong className="block text-sm text-amber-900">
+            Cảnh báo thay nhân sự
+          </strong>
+
+          <p className="text-xs leading-5 text-amber-800">
+            Thao tác này sẽ thay hoặc bổ sung nhân sự cho
+            các buổi học được chọn. Các buổi khác và lịch
+            sử điểm danh vẫn được giữ nguyên.
+          </p>
+
+          <div className="space-y-2 rounded-md border border-amber-200 bg-white p-3 text-xs">
+            <div className="flex justify-between gap-3">
+              <span className="text-slate-500">
+                Nhân sự được phân công
+              </span>
+
+              <strong className="text-right text-slate-800">
+                {employeeName || employeeId || "Chưa chọn"}
+              </strong>
+            </div>
+
+            <div className="flex justify-between gap-3">
+              <span className="text-slate-500">
+                Số buổi sẽ thay / bổ sung
+              </span>
+
+              <strong className="text-amber-800">
+                {selected.length}
+              </strong>
+            </div>
+
+            <div className="flex justify-between gap-3">
+              <span className="text-slate-500">
+                Buổi đang có nhân sự khác
+              </span>
+
+              <strong className="text-amber-800">
+                {otherAssigned}
+              </strong>
+            </div>
+          </div>
+
+          <label className="flex cursor-pointer items-start gap-2 text-xs font-medium text-amber-900">
+            <input
+              type="checkbox"
+              checked={replacementConfirmed}
+              disabled={saving}
+              onChange={(event) => {
+                setAcceptedReplacement(
+                  event.target.checked
+                    ? replacementKey
+                    : "",
+                );
+
+                setError("");
+              }}
+              className="mt-0.5 accent-[#173557]"
+            />
+
+            Tôi đã kiểm tra phạm vi phân công và đồng ý
+            thay nhân sự cho các buổi được chọn.
+          </label>
+        </div>
+      )}
+
+
       {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
       {message && <p role="status" className="text-xs text-emerald-700">{message}</p>}
       <button type="button" onClick={applyRange}
-        disabled={!classId || !employeeId || loading || saving ||
+        disabled={
+          !classId ||
+          !employeeId ||
+          loading ||
+          saving ||
           (!selected.length && !canConfirmExistingCourse) ||
-          selected.length > 400 || (scope === "PERIOD" && from > to)}
+          selected.length > 400 ||
+          (scope === "PERIOD" && from > to) ||
+          (replace && !replacementConfirmed)
+        }
         className="w-full rounded-md bg-[#173557] px-3 py-2 text-xs font-semibold text-white hover:bg-[#22486f] disabled:cursor-not-allowed disabled:opacity-40">
         {saving ? "Đang lưu…" : canConfirmExistingCourse && !selected.length
           ? "Xác nhận CS phụ trách toàn khóa"

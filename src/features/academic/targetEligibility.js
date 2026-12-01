@@ -1,20 +1,29 @@
+export function canonicalCourseId(courseId) {
+  const aliases = {
+    "toeic-650": "course-toeic",
+    "ielts-starter": "course-ielts",
+  };
+
+  return aliases[courseId] ?? courseId;
+}
+
 export const assignableClassStatuses = ["DRAFT", "READY", "RUNNING"];
 
 export const courseTargetDefinitions = {
   "course-toeic": {
     courseLabel: "TOEIC",
-    scaleNote: "ETS L&R total; S&W is a derived combined target from two 0–200 section scores",
+    scaleNote: "TOEIC Nghe & Đọc và Nói & Viết",
     targets: [
       {
         type: "LR_TOTAL",
-        label: "Listening & Reading total",
+        label: "Nghe & Đọc",
         min: 10,
         max: 990,
         step: 5,
       },
       {
         type: "SW_TOTAL",
-        label: "Speaking & Writing combined",
+        label: "Nói & Viết",
         min: 0,
         max: 400,
         step: 10,
@@ -23,11 +32,11 @@ export const courseTargetDefinitions = {
   },
   "course-ielts": {
     courseLabel: "IELTS",
-    scaleNote: "Overall band score",
+    scaleNote: "Điểm Overall IELTS",
     targets: [
       {
         type: "OVERALL_BAND",
-        label: "Overall band",
+        label: "Điểm Overall",
         min: 0,
         max: 9,
         step: 0.5,
@@ -40,7 +49,7 @@ export const courseTargetDefinitions = {
     targets: [
       {
         type: "TOTAL",
-        label: "Total score",
+        label: "Tổng điểm",
         min: 400,
         max: 1600,
         step: 10,
@@ -80,7 +89,7 @@ export function getTargetValue(studentTargets, studentId, courseId, targetType) 
   return studentTargets.find(
     (target) =>
       target.studentId === studentId &&
-      target.courseId === courseId &&
+      canonicalCourseId(target.courseId) === canonicalCourseId(courseId) &&
       target.targetType === targetType,
   )?.targetValue;
 }
@@ -220,118 +229,23 @@ export function evaluateStudentClassTarget({
     };
   }
 
-  const definition = getCourseTargetDefinition(classItem.courseId);
-  const courseLabel = definition?.courseLabel ?? classItem.courseId;
-
-  if (!definition) {
-    return {
-      eligible: false,
-      code: "COURSE_TARGET_MODEL_MISSING",
-      reasons: [
-        `Target rules for ${courseLabel} have not been configured in the system.`,
-      ],
-      checks: [],
-    };
-  }
-
-  const studentCourseTargets = studentTargets.filter(
-    (target) =>
-      target.studentId === student.id &&
-      target.courseId === classItem.courseId,
+  // A class target is a chosen learning outcome, not an entrance requirement.
+  // Show the comparison for reference, but never gate admission on personal targets.
+  const requirements = (classTargetRequirements ?? []).filter(
+    requirement => requirement.classId === classItem.id,
   );
-
-  if (!studentCourseTargets.length) {
-    return {
-      eligible: false,
-      code: "COURSE_TARGET_MISSING",
-      reasons: [
-        `${student.fullName} does not have a target configured for ${courseLabel}.`,
-      ],
-      checks: [],
-    };
-  }
-
-  const studentTargetObject = Object.fromEntries(
-    studentCourseTargets.map((target) => [target.targetType, target.targetValue]),
-  );
-  const studentValidation = validateCourseTargetValues(
-    classItem.courseId,
-    studentTargetObject,
-    { required: true },
-  );
-  if (!studentValidation.ok) {
-    return {
-      eligible: false,
-      code: "COURSE_TARGET_INVALID",
-      reasons: [studentValidation.reason],
-      checks: [],
-    };
-  }
-
-  const requirements = classTargetRequirements.filter(
-    (requirement) => requirement.classId === classItem.id,
-  );
-  const requirementObject = Object.fromEntries(
-    requirements.map((requirement) => [
-      requirement.targetType,
-      requirement.requiredTarget,
-    ]),
-  );
-  const requirementValidation = validateCourseTargetValues(
-    classItem.courseId,
-    requirementObject,
-    { required: true },
-  );
-
-  if (!requirementValidation.ok) {
-    return {
-      eligible: false,
-      code: "CLASS_TARGET_NOT_CONFIGURED",
-      reasons: [
-        `Target requirements for ${classItem.classCode} are invalid or incomplete. ${requirementValidation.reason}`,
-      ],
-      checks: [],
-    };
-  }
-
-  const checks = definition.targets.map((targetDefinition) => {
-    const requirement = requirements.find(
-      (item) => item.targetType === targetDefinition.type,
-    );
+  const checks = requirements.map(requirement => {
     const targetValue = getTargetValue(
-      studentTargets,
-      student.id,
-      classItem.courseId,
-      targetDefinition.type,
+      studentTargets ?? [], student.id, classItem.courseId, requirement.targetType,
     );
-
-    if (Number(targetValue) < Number(requirement.requiredTarget)) {
-      return {
-        targetType: targetDefinition.type,
-        targetLabel: targetDefinition.label,
-        targetValue,
-        requiredTarget: requirement.requiredTarget,
-        eligible: false,
-        reason: `${targetDefinition.label} ${targetValue} is below the class requirement ${requirement.requiredTarget}.`,
-      };
-    }
-
     return {
-      targetType: targetDefinition.type,
-      targetLabel: targetDefinition.label,
-      targetValue,
+      targetType: requirement.targetType,
+      targetLabel: targetTypeLabels[requirement.targetType] ?? requirement.targetType,
+      targetValue: targetValue ?? null,
       requiredTarget: requirement.requiredTarget,
       eligible: true,
       reason: "",
     };
   });
-
-  const failed = checks.filter((check) => !check.eligible);
-
-  return {
-    eligible: failed.length === 0,
-    code: failed.length ? "TARGET_MISMATCH" : "ELIGIBLE",
-    reasons: failed.map((check) => check.reason),
-    checks,
-  };
+  return { eligible: true, code: "ELIGIBLE", reasons: [], checks };
 }
